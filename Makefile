@@ -1,0 +1,16 @@
+CROSS_CC ?= m68k-amigaos-gcc
+HOST_CC ?= cc
+CFLAGS ?= -O2 -m68020-60 -Wall -Wextra
+.PHONY: all adf test
+all: build/MiggyTD
+adf: build/MiggyTD.adf
+build/MiggyTD: src/native.c src/defense.c src/defense.h src/board.S src/board.planar
+	mkdir -p build
+	$(CROSS_CC) $(CFLAGS) -noixemul -s -o $@ src/native.c src/defense.c src/board.S
+build/MiggyTD.adf: build/MiggyTD tools/mkadf.py icons/MiggyTD.info
+	python3 tools/mkadf.py $@ MiggyTD $< icons/MiggyTD.info
+test: build/test_defense
+	$<
+build/test_defense: tests/test_defense.c src/defense.c src/defense.h
+	mkdir -p build
+	$(HOST_CC) -O2 -Wall -Wextra -Isrc -o $@ tests/test_defense.c src/defense.c

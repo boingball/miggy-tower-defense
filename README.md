@@ -1,67 +1,34 @@
 # Miggy Tower Defense
 
-Experimental tower defence prototype for classic AmigaOS.
+Defend the core through eight waves on a tabletop battlefield. Miggy keeps
+the original wooden board artwork and runs in native 320×200 planar graphics
+on a 68020 or better with AmigaOS 3.x. The earlier prototypes remain in the
+repository for reference.
 
-This project explores building a simple tower defence game on Amiga, including tile-based rendering, background graphics, sprite/BOB experiments, and early gameplay engine structure.
+Boot `MiggyTD.adf`, double-click the `MiggyTD` Workbench icon beside the
+executable, or run `MiggyTD` from the Shell.
 
-## Status
+| Control | Action |
+| --- | --- |
+| 1 | Bolt tower, 40 credits |
+| 2 | Frost tower, 60 credits. Slows targets. |
+| 3 | Mortar tower, 80 credits. Damages clustered enemies. |
+| Left click | Place the chosen tower on an empty tile or select a tower |
+| Right click | Clear the selection |
+| U / S | Upgrade or sell the selected tower |
+| Space | Start the next wave |
+| R | Retry after defeat or completion |
+| Esc | Quit |
 
-Prototype / preservation state.
+The line shows the route for new enemies. You can reshape it during a wave.
+Placement checks that the spawn and every live enemy can still reach the
+core before charging credits. Targets already moving between tiles finish
+their current step before taking a new route. Towers have three levels.
+Kill rewards and wave bonuses fund upgrades. Later waves add runners and
+armoured enemies.
 
-This repository is being preserved first and cleaned later. Several source files represent different experimental versions while testing rendering approaches and gameplay ideas.
-
-## Target
-
-- Classic AmigaOS
-- m68k-amigaos-gcc / Bebbo GCC
-- ECS/AGA-style 320x240 / 320x256 graphics experiments
-- Intended for accelerated classic Amiga systems
-
-## Included Files
-
-### Main Prototypes
-
-- `main.c` - early tower defence prototype
-- `main2.c` - second prototype iteration
-- `main3.c` - later prototype iteration
-- `main4.c` - later/possibly most complete prototype
-- `old-main4.c` - older snapshot kept for reference
-
-### Tests
-
-- `sprite-test.c` - sprite/BOB rendering experiment
-- `test-image.c` - image/background loading test
-
-### Assets
-
-- `bk-tower_bg.iff`
-- `tower_bg.iff`
-- `tower_bg.png`
-- `wooden_playfield_320x240.png`
-- `output.png`
-
-## Possible Future Direction
-
-The project could be improved using the BOB/sprite handling ideas from the AG Bear Amiga project, especially for enemies, towers, projectiles, and UI icons.
-
-Useful next steps:
-
-- Pick the most complete source version as the new main branch
-- Move old versions into `archive/`
-- Add proper BOB-based rendering
-- Add pathing logic
-- Add basic tower placement
-- Add enemy waves
-- Add projectile collision
-- Add simple sound effects
-
-## Example Build
-
-```bash
-m68k-amigaos-gcc -m68020 -O2 -noixemul main4.c -o Miggy-Tower-Defense -lamiga -lm
-
-Build commands may need adjustment depending on the current toolchain and which prototype version is being compiled.
-
-Notes
-
-This is an experimental Amiga game prototype and is not currently a finished game.
+`make all adf test` builds the game and verifies route rollback, tower
+economy, and victory and defeat. `MiggyTD SMOKE` runs a short native test.
+`tools/board_art.py` uses Pillow to regenerate the embedded planar texture
+from the preserved `tower_bg.png`. A normal build uses the tracked texture
+and needs no image conversion tools or external art files.
