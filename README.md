@@ -32,3 +32,10 @@ economy, and victory and defeat. `MiggyTD SMOKE` runs a short native test.
 `tools/board_art.py` uses Pillow to regenerate the embedded planar texture
 from the preserved `tower_bg.png`. A normal build uses the tracked texture
 and needs no image conversion tools or external art files.
+
+The towers (Bolt: a tesla coil, Frost: an ice crystal, Mortar: a cannon, and
+the rocks) and the enemies (a green beetle, a quick lime wasp and an armoured
+red brute, each with a two-frame walk and an icy look while slowed) are
+original pixel art drawn as text grids in `tools/make_art.py`, which writes
+`src/art.h` (`make art`; `--preview` also writes `build/art-preview.png`). The
+game builds them into one masked sprite sheet at start-up and blits them.

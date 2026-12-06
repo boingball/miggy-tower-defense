@@ -1,10 +1,13 @@
 CROSS_CC ?= m68k-amigaos-gcc
 HOST_CC ?= cc
 CFLAGS ?= -O2 -m68020-60 -Wall -Wextra
-.PHONY: all adf test
+.PHONY: all adf test art
+# The tower and enemy pixel art (src/art.h is generated and committed).
+art:
+	python3 tools/make_art.py
 all: build/MiggyTD
 adf: build/MiggyTD.adf
-build/MiggyTD: src/native.c src/defense.c src/defense.h src/board.S src/board.planar
+build/MiggyTD: src/native.c src/art.h src/defense.c src/defense.h src/board.S src/board.planar
 	mkdir -p build
 	$(CROSS_CC) $(CFLAGS) -noixemul -s -o $@ src/native.c src/defense.c src/board.S
 build/MiggyTD.adf: build/MiggyTD tools/mkadf.py icons/MiggyTD.info

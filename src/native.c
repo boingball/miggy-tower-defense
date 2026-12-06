@@ -1,4 +1,5 @@
 #include "defense.h"
+#include "art.h"
 #include <devices/timer.h>
 #include <graphics/gfxbase.h>
 #include <graphics/modeid.h>
@@ -20,6 +21,13 @@ static struct Screen *screen;
 static struct Window *window;
 static struct ScreenBuffer *pages[2];
 static struct BitMap *backdrop;
+/* The pixel art (src/art.h, tools/make_art.py) in one sheet with a mask:
+ * the four towers (16x16) at x 0-63, then twelve 12x10 enemy frames
+ * (frozen 0-1, kind 0-2, frame 0-1). Plain planar, no friend bitmap, so
+ * its rows match the mask's; drawn with BltMaskBitMapRastPort. */
+enum { SHEET_W=4*ART_TOWER+12*ART_ENEMY_W, SHEET_H=ART_TOWER };
+static struct BitMap *sheet;
+static PLANEPTR sheet_mask;
 static struct RastPort base,rp;
 static struct MsgPort *timer_port;
 static struct timerequest *timer;
@@ -42,6 +50,28 @@ static void label(struct RastPort *p,int x,int y,const char *s,int pen){
  SetAPen(p,pen);Move(p,x,y);Text(p,(STRPTR)s,strlen(s));
 }
 static void cell_xy(int cell,int *x,int *y){*x=cell%COLS*TILE;*y=FIELD_Y+cell/COLS*TILE;}
+static void sheet_put(int ox,const unsigned char *art,int w,int h){
+ int bpr=sheet->BytesPerRow;
+ for(int y=0;y<h;y++)for(int x=0;x<w;x++){
+  int pen=art[y*w+x],at=y*bpr+((ox+x)>>3);UBYTE bit=(UBYTE)(0x80>>((ox+x)&7));
+  if(!pen)continue;
+  sheet_mask[at]|=bit;
+  for(int p=0;p<4;p++)if(pen&(1<<p))sheet->Planes[p][at]|=bit;
+ }
+}
+static int make_sheet(void){
+ sheet=AllocBitMap(SHEET_W,SHEET_H,4,BMF_CLEAR,NULL);
+ sheet_mask=AllocRaster(SHEET_W,SHEET_H);
+ if(!sheet||!sheet_mask||sheet->BytesPerRow!=RASSIZE(SHEET_W,1))return 0;
+ memset(sheet_mask,0,RASSIZE(SHEET_W,SHEET_H));
+ for(int t=0;t<4;t++)sheet_put(t*ART_TOWER,art_tower[t],ART_TOWER,ART_TOWER);
+ for(int z=0;z<2;z++)for(int k=0;k<3;k++)for(int f=0;f<2;f++)
+  sheet_put(4*ART_TOWER+((z*3+k)*2+f)*ART_ENEMY_W,art_enemy[z][k][f],ART_ENEMY_W,ART_ENEMY_H);
+ return 1;
+}
+static void stamp(struct RastPort *p,int sx,int x,int y,int w,int h){
+ BltMaskBitMapRastPort(sheet,sx,0,p,x,y,w,h,(ABC|ABNC|ANBC),sheet_mask);
+}
 static void static_field(void){
  SetRast(&base,0);WaitBlit();
  int stride=backdrop->BytesPerRow;
@@ -58,14 +88,9 @@ static void static_field(void){
  }
  for(unsigned i=0;i<CELLS;i++)if(game.towers[i].type){
   Tower *t=&game.towers[i];int x,y;cell_xy(i,&x,&y);
-  if(t->type==ROCK){
-   box(&base,x+3,y+5,11,8,4);box(&base,x+5,y+3,7,8,5);
-  }else{
-   int colour=t->type==BOLT?BLUE:t->type==FROST?ICE:RED;
-   box(&base,x+2,y+5,12,9,INK);box(&base,x+4,y+2,8,10,colour);
-   box(&base,x+6,y+4,4,4,WHITE);
-   for(int level=0;level<t->level;level++)box(&base,x+3+level*4,y+14,2,1,GOLD);
-  }
+  stamp(&base,(t->type==ROCK?3:t->type-BOLT)*ART_TOWER,x,y,ART_TOWER,ART_TOWER);
+  /* upgrade pips on the plinth */
+  if(t->type!=ROCK)for(int level=0;level<t->level;level++)box(&base,x+4+level*3,y+14,2,1,GOLD);
  }
  box(&base,0,FIELD_Y+(START/COLS)*TILE+3,5,10,LEAF);
  box(&base,WIDTH-5,FIELD_Y+(EXIT/COLS)*TILE+3,5,10,RED);
@@ -87,9 +112,14 @@ static void draw_game(void){
  }
  for(int i=0;i<MAX_ENEMIES;i++)if(game.enemies[i].live){
   const Enemy *e=&game.enemies[i];int x,y;enemy_position(e,&x,&y);
-  int colour=e->slow?ICE:e->kind==2?RED:e->kind==1?LIME:LEAF;
-  box(&rp,x-4,y-3,9,7,INK);box(&rp,x-3,y-3,7,5,colour);
-  box(&rp,x-1,y-1,3,1,WHITE);
+  /* the walking frame follows its progress through the tile */
+  int k=e->kind<3?e->kind:0,f=(e->progress>>2)&1,z=e->slow?1:0;
+  x-=ART_ENEMY_W/2;y-=ART_ENEMY_H/2;
+  if(x<0)x=0;
+  if(x>WIDTH-ART_ENEMY_W)x=WIDTH-ART_ENEMY_W;
+  if(y<FIELD_Y)y=FIELD_Y;
+  if(y>BOTTOM-ART_ENEMY_H)y=BOTTOM-ART_ENEMY_H;
+  stamp(&rp,4*ART_TOWER+((z*3+k)*2+f)*ART_ENEMY_W,x,y,ART_ENEMY_W,ART_ENEMY_H);
  }
  for(int pass=0;pass<2;pass++){
   int marked=pass?selected:hover;
@@ -180,7 +210,7 @@ static int open_game(void){
  pages[0]=AllocScreenBuffer(screen,NULL,SB_SCREEN_BITMAP);
  pages[1]=AllocScreenBuffer(screen,NULL,SB_COPY_BITMAP);
  backdrop=AllocBitMap(WIDTH,HEIGHT,4,BMF_CLEAR,screen->RastPort.BitMap);
- if(!pages[0]||!pages[1]||!backdrop)return 0;
+ if(!pages[0]||!pages[1]||!backdrop||!make_sheet())return 0;
  InitRastPort(&base);base.BitMap=backdrop;InitRastPort(&rp);
  SetFont(&rp,screen->RastPort.Font);SetDrMd(&rp,JAM1);
  return 1;
@@ -191,6 +221,8 @@ static void cleanup(void){
   WaitBlit();
   if(displayed){while(!ChangeScreenBuffer(screen,pages[0]))WaitTOF();WaitTOF();WaitTOF();}
   if(backdrop)FreeBitMap(backdrop);
+  if(sheet)FreeBitMap(sheet);
+  if(sheet_mask)FreeRaster(sheet_mask,SHEET_W,SHEET_H);
   if(pages[1])FreeScreenBuffer(screen,pages[1]);
   if(pages[0])FreeScreenBuffer(screen,pages[0]);
   CloseScreen(screen);
