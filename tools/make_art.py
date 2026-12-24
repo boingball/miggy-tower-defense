@@ -62,6 +62,62 @@ TOWERS = {
                "..k566666665k...",
                "..k566666665k...",
                "..k556666655k..."] + BASE,
+    # SPRAY: twin quick nozzles over a green tank
+    "spray": ["................",
+              "...kk......kk...",
+              "..kwyk....kywk..",
+              "..kylk....klyk..",
+              "...kllk..kllk...",
+              "....kllkkllk....",
+              ".....kllllk.....",
+              ".....kylllk.....",
+              "....kylllllk....",
+              "....kylllllk....",
+              "....klllllkk....",
+              "...k5kkkkkk5k...",
+              "...k56666665k..."] + BASE,
+    # FLAK: four barrels pointing up
+    "flak": ["...kk.kk.kk.kk..",
+             "...kwkkwkkwkkwk.",
+             "...k6kk6kk6kk6k.",
+             "...k6kk6kk6kk6k.",
+             "...k5kk5kk5kk5k.",
+             "...k5kk5kk5kk5k.",
+             "...kkkkkkkkkkkk.",
+             "....kbiibbbbk...",
+             "....kbibbbbkk...",
+             ".....kbbbbk.....",
+             "......k55k......",
+             "....kk5665kk....",
+             "...k56666665k..."] + BASE,
+    # SHOCK: a heavy hammer plate with gold sparks
+    "shock": [".g............g.",
+              "..g..kkkkkk..g..",
+              ".....k5665k.....",
+              ".....k5665k.....",
+              "......k66k......",
+              "......k55k......",
+              "......k66k......",
+              "g..kkkkkkkkkk..g",
+              "..kgggggggggwk..",
+              "..kgggggggggwk..",
+              "..kkkkkkkkkkkk..",
+              "...k44444444k...",
+              "...k56666665k..."] + BASE,
+    # BOOST: a gold star turning on a stand
+    "boost": ["......kkkk......",
+              "......kwgk......",
+              ".kkkkkkggkkkkkk.",
+              ".kgwggggggggggk.",
+              "..kkgwggggggkk..",
+              "....kgggggggk...",
+              "....kgggggggk...",
+              "...kgggkkkgggk..",
+              "...kgkk...kkgk..",
+              "...kk..k5k..kk..",
+              ".......k6k......",
+              "......k565k.....",
+              "...k55666655k..."] + BASE,
     # ROCK: a heap of boulders
     "rock": ["................",
              "................",
@@ -145,9 +201,111 @@ ENEMIES = {
                ".k66krrk66k.",
                "..kk.kk.kk..",
                "..kk....kk.."]),
+    # kind 1: an ant
+    "ant": (["............",
+             "..........k.",
+             ".........k..",
+             "..kk....kk..",
+             ".k55k.kk44k.",
+             "k5665k54wk..",
+             "k5555k5444k.",
+             ".k55kkkk44k.",
+             "..kk.k..kk..",
+             ".k..k.k..k.."],
+            ["............",
+             ".........k..",
+             "..........k.",
+             "..kk....kk..",
+             ".k55k.kk44k.",
+             "k5665k54wk..",
+             "k5555k5444k.",
+             ".k55kkkk44k.",
+             "..kkk.k.kk..",
+             "..k.k..kk..."]),
+    # kind 2: a quick spider
+    "spider": (["k..........k",
+                ".k..kkkk..k.",
+                "..kkgrrgkk..",
+                "k.kgrrrrgk.k",
+                ".kkrrrrrrkk.",
+                "..kwkrrkwk..",
+                ".kkrrrrrrkk.",
+                "k..kgrrgk..k",
+                "..k.kkkk.k..",
+                ".k........k."],
+               [".k........k.",
+                "..k.kkkk.k..",
+                "k.kkgrrgkk.k",
+                ".kkgrrrrgkk.",
+                "..krrrrrrk..",
+                ".kkwkrrkwkk.",
+                "k.krrrrrrk.k",
+                "..kkgrrgkk..",
+                ".k..kkkk..k.",
+                "k..........k"]),
+    # kind 5: a mother, two mites on her back
+    "mother": (["...kk..kk...",
+                "..kyykkyyk..",
+                "..kywkkywk..",
+                ".kkkkkkkkkk.",
+                "kgwggggggggk",
+                "kggggggggggk",
+                "krkggggggkrk",
+                ".krrrrrrrrk.",
+                "..kkkkkkkk..",
+                ".k..k..k..k."],
+               ["............",
+                "...kk..kk...",
+                "..kywkkywk..",
+                ".kkkkkkkkkk.",
+                "kgwggggggggk",
+                "kggggggggggk",
+                "krkggggggkrk",
+                ".krrrrrrrrk.",
+                "..kkkkkkkk..",
+                "..k..kk..k.."]),
+    # kind 6: a mite
+    "mite": (["............",
+              "............",
+              "............",
+              "....kkkk....",
+              "...kyyyyk...",
+              "...kywywk...",
+              "...kyyyyk...",
+              "...kkkkkk...",
+              "...k.kk.k...",
+              "............"],
+             ["............",
+              "............",
+              "....kkkk....",
+              "...kyyyyk...",
+              "...kywywk...",
+              "...kyyyyk...",
+              "...kkkkkk...",
+              "....k..k....",
+              "............",
+              "............"]),
 }
+# The giant: the brute at twice the size, its corners rounded (Scale2x).
+def twice(rows):
+    out = []
+    h, w = len(rows), len(rows[0])
+    at = lambda x, y: rows[y][x] if 0 <= x < w and 0 <= y < h else '.'
+    for y in range(h):
+        a = b = ""
+        for x in range(w):
+            u, d, l, r, c = at(x, y - 1), at(x, y + 1), at(x - 1, y), at(x + 1, y), at(x, y)
+            q = [c] * 4
+            if u != d and l != r:
+                q = [l if l == u else c, r if u == r else c, l if l == d else c, r if d == r else c]
+            a += q[0] + q[1]
+            b += q[2] + q[3]
+        out += [a, b]
+    return out
+
+
 # A slowed (frozen) enemy wears ice: its body pens become ICE and WHITE.
-FROZEN = {'l': 'i', 'y': 'w', 'r': 'i', '6': 'w', 'g': 'w'}
+FROZEN = {'l': 'i', 'y': 'w', 'r': 'i', '6': 'w', 'g': 'w', '5': 'i', '4': 'b', '2': 'i'}
 
 
 def check(name, rows, w, h):
@@ -162,37 +320,40 @@ def c_array(name, rows):
     return "static const unsigned char %s[%d]={%s};\n" % (name, len(vals), lines)
 
 
+TOWER_ORDER = ("bolt", "spray", "mortar", "flak", "shock", "frost", "boost", "rock")
+ENEMY_ORDER = ("beetle", "ant", "spider", "brute", "wasp", "mother", "mite")
+
+
 def main():
-    out = ["/* Written by tools/make_art.py: tower and enemy pixel art (pens 0-15,\n"
-           " * 0 transparent). Towers 16x16 in type order (BOLT, FROST, MORTAR, ROCK);\n"
-           " * enemies 12x10, kind 0-2, frames 0-1, then the same frozen. */\n",
-           "enum { ART_TOWER=16, ART_ENEMY_W=12, ART_ENEMY_H=10 };\n"]
-    towers = []
-    for n in ("bolt", "frost", "mortar", "rock"):
+    towers = [TOWERS[n] for n in TOWER_ORDER]
+    body = ""
+    for n in TOWER_ORDER:
         check(n, TOWERS[n], 16, 16)
-        towers.append(TOWERS[n])
-    out.append("static const unsigned char *const art_tower[4]={%s};\n" % ",".join("art_t_" + n for n in ("bolt", "frost", "mortar", "rock")))
-    body = "".join(c_array("art_t_" + n, TOWERS[n]) for n in ("bolt", "frost", "mortar", "rock"))
-    enemies = []
+        body += c_array("art_t_" + n, TOWERS[n])
+    enemies, giants = [], []
     for frozen in (0, 1):
-        for n in ("beetle", "wasp", "brute"):
+        ice = lambda rows: ["".join(FROZEN.get(c, c) for c in r) for r in rows] if frozen else rows
+        for n in ENEMY_ORDER:
             for f, rows in enumerate(ENEMIES[n]):
                 check(n, rows, 12, 10)
-                if frozen:
-                    rows = ["".join(FROZEN.get(c, c) for c in r) for r in rows]
-                name = "art_e_%s%d%s" % (n, f, "_ice" if frozen else "")
-                body += c_array(name, rows)
-                enemies.append((name, rows))
-    out.insert(2, body)
-    out.append("/* [frozen][kind][frame] */\n")
-    out.append("static const unsigned char *const art_enemy[2][3][2]={%s};\n" % ",".join(
-        "{%s}" % ",".join("{%s,%s}" % (enemies[z * 6 + k * 2][0], enemies[z * 6 + k * 2 + 1][0]) for k in range(3))
-        for z in range(2)))
+                enemies.append(("art_e_%s%d%s" % (n, f, "_ice" if frozen else ""), ice(rows)))
+        for f, rows in enumerate(ENEMIES["brute"]):
+            giants.append(("art_giant%d%s" % (f, "_ice" if frozen else ""), twice(ice(rows))))
+    for name, rows in enemies + giants:
+        body += c_array(name, rows)
+    out = ["/* Written by tools/make_art.py: tower and enemy pixel art (pens 0-15,\n"
+           " * 0 transparent). Towers 16x16 in type order, then the rocks; enemies\n"
+           " * 12x10 in kind order, two frames each, then the same frozen; the giant 24x20. */\n",
+           "enum { ART_TOWER=16, ART_ENEMY_W=12, ART_ENEMY_H=10, ART_ENEMIES=%d };\n" % len(ENEMY_ORDER), body,
+           "static const unsigned char *const art_tower[%d]={%s};\n" % (len(towers), ",".join("art_t_" + n for n in TOWER_ORDER)),
+           "/* [frozen * 2 * ART_ENEMIES + kind * 2 + frame] */\n",
+           "static const unsigned char *const art_enemy[%d]={%s};\n" % (len(enemies), ",".join(n for n, r in enemies)),
+           "static const unsigned char *const art_giant[4]={%s};\n" % ",".join(n for n, r in giants)]
     open("src/art.h", "w").write("".join(out))
     if "--preview" in sys.argv:
         from PIL import Image
         sc = 6
-        img = Image.new("RGB", (6 * (12 * sc + 6), (16 + 10 * 2) * sc + 30), (0x55, 0x44, 0x33))
+        img = Image.new("RGB", (14 * (12 * sc + 6), 520), (0xbb, 0x99, 0x77))
         def put(rows, ox, oy):
             for y, r in enumerate(rows):
                 for x, c in enumerate(r):
@@ -206,7 +367,9 @@ def main():
         for i, t in enumerate(towers):
             put(t, i * (16 * sc + 10), 0)
         for i, (n, rows) in enumerate(enemies):
-            put(rows, (i % 6) * (12 * sc + 6), 16 * sc + 10 + (i // 6) * (10 * sc + 6))
+            put(rows, (i % 14) * (12 * sc + 6), 16 * sc + 10 + (i // 14) * (10 * sc + 6))
+        for i, (n, rows) in enumerate(giants):
+            put(rows, i * (24 * sc + 6), 270)
         import os
         os.makedirs("build", exist_ok=True)
         img.save("build/art-preview.png")
